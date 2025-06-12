@@ -1,0 +1,5 @@
+class <%= class_name %>Serializer < ActiveModel::Serializer
+  attributes <%= attributes.reject { |attr| attr.type == :references }.map { |attr| ":#{attr.name}" }.join(", ") %>
+<% belongs_to_attributes.each do |attr| -%>
+  belongs_to :<%= attr.name %>
+<% end -%>end

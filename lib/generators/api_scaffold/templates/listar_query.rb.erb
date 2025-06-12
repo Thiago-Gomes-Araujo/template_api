@@ -1,0 +1,12 @@
+<% module_namespace = class_name.pluralize %>
+module <%= module_namespace %>
+  class Listar<%= class_name.pluralize %>Query
+    def initialize(params)
+      @params = params
+    end
+
+    def call
+      <%= class_name %>.ransack(@params[:q]).result
+    end
+  end
+end

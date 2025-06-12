@@ -1,0 +1,12 @@
+module <%= class_name.pluralize %>
+  class Update<%= class_name %>Handler
+    def initialize(id, params)
+      @id = id
+      @params = params
+    end
+
+    def execute
+      Update<%= class_name %>Command.new(@id, @params).execute
+    end
+  end
+end

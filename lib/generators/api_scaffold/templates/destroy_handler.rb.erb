@@ -1,0 +1,11 @@
+module <%= class_name.pluralize %>
+  class Destroy<%= class_name %>Handler
+    def initialize(command)
+      @command = command
+    end
+
+    def execute
+      @command.execute
+    end
+  end
+end

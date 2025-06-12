@@ -1,0 +1,79 @@
+<% module_namespacing do -%>
+class Api::V1::<%= controller_class_name %>Controller < ApplicationController
+  include Pagy::Backend
+  rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
+  before_action :set_<%= singular_name %>, only: %i[show update destroy]
+
+  def index
+    query = <%= class_name.pluralize %>::Listar<%= class_name.pluralize %>Query.new(params).call
+    ResponseService.pagy_index(query, params, self)
+  end
+
+  def show
+    result = <%= class_name.pluralize %>::Buscar<%= class_name %>Query.new(params[:id]).call
+    ResponseService.show_success(self, result)
+  end
+
+  def create
+    command = <%= class_name.pluralize %>::Create<%= class_name %>Command.new(<%= singular_name %>_params)
+
+    if command.is_a?(Result) && command.failure?
+      return ResponseService.operation_failure(self, command.error, command.message, command.status)
+    end
+
+    handler = <%= class_name.pluralize %>::Create<%= class_name %>Handler.new
+    result = handler.execute(command)
+
+    if result.success?
+      ResponseService.creation_success(self, result.value, result.status)
+    else
+      ResponseService.operation_failure(self, result.error, result.message, result.status)
+    end
+  end
+
+  def update
+    command = <%= class_name.pluralize %>::Update<%= class_name %>Command.new(params[:id], <%= singular_name %>_params)
+
+    if command.is_a?(Result) && command.failure?
+      return ResponseService.operation_failure(self, command.error, command.message, command.status)
+    end
+
+    handler = <%= class_name.pluralize %>::Update<%= class_name %>Handler.new(params[:id], <%= singular_name %>_params)
+    result = handler.execute
+
+    if result.success?
+      ResponseService.update_success(self, result.value)
+    else
+      ResponseService.operation_failure(self, result.error, result.message, result.status)
+    end
+  end
+
+  def destroy
+    command = <%= class_name.pluralize %>::Destroy<%= class_name %>Command.new(params[:id])
+    handler = <%= class_name.pluralize %>::Destroy<%= class_name %>Handler.new(command)
+    result = handler.execute
+
+    if result.success?
+      ResponseService.delete_success(self, result.value)
+    else
+      ResponseService.operation_failure(self, result.error, result.message, result.status)
+    end
+  end
+
+  private
+
+  def set_<%= singular_name %>
+    @<%= singular_name %> = <%= class_name %>.find(params[:id])
+  end
+
+  def <%= singular_name %>_params
+    ignorar = %w[deleted_at created_by updated_by]
+    permitidos = <%= class_name %>.column_names - ignorar
+    params.require(:<%= singular_name %>).permit(permitidos.map(&:to_sym))
+  end
+
+  def record_not_found(_exception)
+    ResponseService.render_error(self, [I18n.t('errors.record_not_found')], "Recurso não encontrado", :not_found)
+  end
+end
+<% end -%>
